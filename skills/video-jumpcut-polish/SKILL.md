@@ -40,9 +40,9 @@ the video into one of 3 genres and automatically apply its tailored defaults
 
 | Genre | Pacing & Cut Style | Voice & Loudness | Framing / Zoom | Subtitles | Cover Strategy (Dual-Insurance Subject Fidelity) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1. Solo Talking-Head (单人口播 / 观点 / 干货)** | Crisp & punchy: `0.12–0.22s` clause gaps, `0.28–0.38s` topic breaks; cut all `嗯/呃/然后` & stutters | `--isolate 90` (ultra-clean studio vocal), `--lufs -15` | `"zoom": 1.12`, **`"zoom_y": 0.35`** (head-safe upper anchor so punch-in never clips speaker's head!) | Full Retina PingFang SC highlighted burn-in + `.srt` + chapter badges | **Portrait Fidelity**: pick sharpest expressive non-blinking frame (eyes open, natural smile/emphasis); Track A (`nano-pro` studio relight preserving exact face likeness, or `@Character` if saved in Flow) / Track B (Apple Vision real portrait cutout + AI studio backdrop & bold thesis headline) |
-| **2. Video Podcast / Monologue (个人播客 / 视频播客 / 深度访谈)** | **Relaxed, human breathing room**: keep natural `0.22–0.35s` clause pauses & `0.45–0.65s` thoughtful beats; cut only dead air (`>0.8s`), major stumbles, and distracting tics; keep natural laughs/emotion | `--isolate 88`, **`--lufs -16`** (Apple Podcasts / Bilibili long-form comfort standard, zero listener fatigue) | Subtle `"zoom": 1.06`, `"zoom_y": 0.35` on major chapter shifts only (avoid jumpy cuts) | Default **`.srt` sidecar + subtle chapter badges** (or highlight quotes only; avoid dense Douyin-style full-screen text unless requested) | **Podcast Editorial Look**: sharpest authentic speaker frame (or guest split) + warm mic/study bokeh lighting + clean magazine-style `EP` tag & core provocative question; never alter speaker's face |
-| **3. Product Unboxing / Review (开箱 / 实物测评)** | Tight speech + preserve tactile unboxing reveals & case clicks; trim idle waiting / arms crossing lens | `--isolate 78` (tames room hum while preserving crisp tactile clicks), `--lufs -15` | `"zoom": 1.12`, `"zoom_y": 0.50` on key specs/verdicts | Full Retina PingFang SC highlighted burn-in + `.srt` + chapter badges | **Hardware Fidelity**: sharpest 70%-fill tight product crop(s) (+ static photo if given); Track A (`nano-pro` strict industrial-design preservation) / Track B (Apple Vision real product cutout + contact shadow composite) |
+| **1. Solo Talking-Head (单人口播 / 观点 / 干货)** | Crisp & punchy: `0.12–0.22s` clause gaps, `0.28–0.38s` topic breaks; cut all `嗯/呃/然后` & stutters | `--isolate 90` (ultra-clean studio vocal), `--lufs -15` | `"zoom": 1.12`, **`"zoom_y": 0.35`** (head-safe upper anchor so punch-in never clips speaker's head!) | Full Retina PingFang SC highlighted burn-in + `.srt` + chapter badges | **Portrait Fidelity**: pick sharpest expressive non-blinking frame (eyes open, natural smile/emphasis); Track A (`nano3` studio relight preserving exact face likeness, or `@Name` if a Flow character is already saved) / Track B (Apple Vision real portrait cutout + AI studio backdrop & bold thesis headline) |
+| **2. Video Podcast / Monologue (个人播客 / 视频播客 / 深度访谈)** | **Relaxed, human breathing room**: keep natural `0.22–0.35s` clause pauses & `0.45–0.65s` thoughtful beats; cut only dead air (`>0.8s`), major stumbles, and distracting tics; keep natural laughs/emotion | `--isolate 88`, **`--lufs -16`** (Apple Podcasts / Bilibili long-form comfort standard, zero listener fatigue) | Subtle `"zoom": 1.06`, `"zoom_y": 0.35` on major chapter shifts only (avoid jumpy cuts) | Default **`.srt` sidecar + subtle chapter badges** (or highlight quotes only; avoid dense Douyin-style full-screen text unless requested) | **Podcast Editorial Look**: sharpest authentic speaker frame (or guest split) + warm mic/study bokeh lighting + clean magazine-style `EP` tag & core provocative question; Track A `nano3` relight or Track B Apple Vision cutout, with the speaker's face unchanged |
+| **3. Product Unboxing / Review (开箱 / 实物测评)** | Tight speech + preserve tactile unboxing reveals & case clicks; trim idle waiting / arms crossing lens | `--isolate 78` (tames room hum while preserving crisp tactile clicks), `--lufs -15` | `"zoom": 1.12`, `"zoom_y": 0.50` on key specs/verdicts | Full Retina PingFang SC highlighted burn-in + `.srt` + chapter badges | **Hardware Fidelity**: sharpest 70%-fill tight product crop(s) (+ static photo if given); Track A (`nano3` strict industrial-design preservation) / Track B (Apple Vision real product cutout + contact shadow composite) |
 
 ## Feature Matrix: Default ON vs Optional
 
@@ -57,7 +57,7 @@ the video into one of 3 genres and automatically apply its tailored defaults
 | **5. Platform-safe SDR color + subtle grade** | `render.py` default ON (`--color sdr`, `--grade`) | Converts iPhone 10-bit HLG/PQ HDR to Apple-matched Rec.709 SDR so Douyin/Xiaohongshu/Bilibili never blow out, plus subtle +4% contrast / +5% saturation / crisp unsharp (use `--color keep` for native HDR, `--no-grade` to disable) |
 | **6. Semantic punch-in zoom** | `"zoom": 1.12` on key topic-change segments | Applied on narrative shifts/emphasis points (never on a mechanical timer) to break fixed-camera fatigue |
 | **7. Retina PingFang SC subtitles + chapter badges + `.srt`** | `--captions captions.json` (`.bin/render_subs`) | Two-pass solid white PingFang SC + `*keyword*` gold highlights + top-left chapter pill `"badge"`, UI safe-zone positioned, plus `.srt` sidecar |
-| **8. High-CTR AI Covers via Google Flow MCP (3 ratios)** | `gflow_generate_image` (`nano2` + real video reference frames); fallback `.bin/make_covers` | **Primary default when `gflow-cli` MCP is authenticated**: extracts 1–2 real product reference frames (`publish_kit.py --extract-refs`) and generates studio-lit, high-CTR covers in exact platform ratios (`3:4` XiaoHongShu, `9:16` Douyin, `16:9` Bilibili/YouTube) while preserving real product likeness. Falls back automatically to instant local `.bin/make_covers` if offline |
+| **8. High-CTR AI Covers via Google Flow MCP (3 ratios)** | `gflow_generate_image` (`nano3` on gflow-cli ≥ 0.117.0) + `gflow_upscale_image` `2k`; fallback `.bin/make_covers` | **Primary default when authenticated gflow-cli ≥ 0.117.0 is connected**: one Flow project, three sequential classic-aspect covers (`3:4` XiaoHongShu, `9:16` Douyin, `16:9` Bilibili/YouTube) from 1–2 real reference crops (`publish_kit.py --extract-refs`). Track A relights with `nano3` (14-reference Nano Banana 3). Track B paints only the empty stage and Chinese type with `nano3`, then composites the Apple Vision cutout. If `nano3` is not offered, retry `nano-pro`, then `nano2`. Offline or signed-out runs use `.bin/make_covers` |
 | **9. High-Exposure Copywriting + SEO/CTR Linter + Compliance Kit** | [copywriting_playbook.md](./references/copywriting_playbook.md) + `publish_kit.py` → `发布文案与自查清单.md` | Extracts 3-tier SEO keywords (`core / long_tail / question`), drafts **3 distinct title angles per platform** (Pain/Contrast, Number/Value, Search-Intent) strictly complementary to the cover, writes tailored copy/Show Notes/Golden Quotes/pinned comments for **小红书、抖音、微信视频号、B站、YouTube**, and automatically lints truncation limits, cover-title overlap, SEO coverage, and Advertising Law / 引流 compliance |
 
 ### Optional (Enable When Requested)
@@ -74,6 +74,7 @@ the video into one of 3 genres and automatically apply its tailored defaults
 
 - `ffmpeg` and `ffprobe` on `PATH` (if missing on macOS: `NONINTERACTIVE=1 brew install ffmpeg`).
 - Python 3 standard library only (`swiftc` compiles and caches native helpers once in `scripts/.bin/`: `voice_isolate`, `render_subs`, `make_covers`).
+- Optional cover backend: `gflow-cli` ≥ 0.117.0 (`gflow --version`; upgrade an older install with `gflow update`, then restart `gflow mcp run`). Covers use `.bin/make_covers` when it is missing or signed out.
 
 ## Standard Automated Workflow
 
@@ -171,26 +172,63 @@ python3 "$SKILL_DIR/scripts/publish_kit.py" \
 ```
 
 #### 6.2 Generate High-CTR Covers (Insurance Track A + Track B)
-Probe `gflow_auth_status(profile="default")` first, and ALWAYS call
-`gflow_generate_image` **sequentially** (per-profile browser lease — never in parallel!):
 
-- **Insurance Track A — High-Fidelity Studio Relighting (`model="nano-pro"`)**:
-  - Pass the tight subject crop(s) (`ref_01_crop.jpg`, …) to
-    `gflow_generate_image(model="nano-pro", ...)` (for returning solo hosts who
-    saved a Flow character asset, you may also reference `@Name`). Explicitly
-    instruct the model to **preserve exact facial identity / real hardware shape,
-    logo placement, and proportions without distortion**.
-  - **Mandatory Visual Fidelity Audit**: Call `read_file` side-by-side on the
-    generated cover AND `ref_01_crop.jpg`. Verify zero garbled Chinese glyphs AND
-    authentic facial likeness / hardware accuracy!
-- **Insurance Track B — 100% Pixel-Authentic Real Cutout Composite (Zero AI Subject Distortion)**:
-  - Use Track B directly whenever strict pixel-for-pixel face or hardware
-    fidelity is required (or automatically whenever Track A shows drift!).
-  - Call `gflow_generate_image(model="nano2", ...)` to generate **ONLY the
-    cinematic backdrop/studio desk/podcast atmosphere and bold high-CTR Chinese
-    typography**, leaving an **empty clean illuminated zone** for the real subject.
-  - Composite the **100% real Apple Vision cutout** (real person OR real product)
-    onto the AI cover with natural contact/drop shadow:
+Requires **gflow-cli ≥ 0.117.0**. If `gflow --version` is older, or the connected
+MCP tool list has no `nano3`, stop and tell the user to run `gflow update` and
+restart the MCP server before generating. Image calls spend Flow's daily image
+quota. Call image tools **one at a time on the same profile** (`count=1`; Chromium
+refuses two contexts on one profile directory). Leave `browser_visibility` unset.
+
+Probe `gflow_auth_status(profile="default")` first. A missing session stops here:
+ask the user to run `gflow auth login --browser chrome`. An expired session is
+`gflow auth renew` (headless, no sign-in window).
+
+Reuse one Flow project. Omit `project` on the first call, then pass the returned
+`flow_project_id` as `project` for the other two ratios and for upscale. Copy
+returned `files` into the delivery folder after the audit. `out_file` only
+accepts a path inside gflow's output directory, so leave it unset when the
+delivery folder lives beside the source video.
+
+Shared arguments on every cover call:
+
+- `model="nano3"` (Nano Banana 3, up to 14 references). If Flow refuses it before
+  submit (`PUBLIC_ERROR_MODEL_ACCESS_DENIED` or model not offered, exit 11,
+  `charged: no`), retry that same call once with `model="nano-pro"`, then once
+  with `model="nano2"`. `image4` / `imagen4` are gone from Flow's menu.
+- `ui_mode="classic"` so `3:4`, `9:16`, and `16:9` stay hard aspect locks.
+- `aspect` is exactly `"3:4"` (小红书), `"9:16"` (抖音/视频号), or `"16:9"` (B站/YouTube).
+- A saved host character goes in the prompt as `@Name`, or as `reference_entities`
+  paired with `reference_entity_names`. Create a character only when the user
+  asks, via `gflow_character_create` from the real portrait file. The character
+  editor refuses Nano Banana Pro (exit 36).
+- On any other error, follow `next_action`. `retry` is safe. `reconcile` means
+  download the existing media with `gflow_download_media` before generating
+  again. `consent` (exit 46) means ask the account owner to accept Flow's upload
+  terms.
+
+- **Insurance Track A — High-Fidelity Studio Relighting (`model="nano3"`)**:
+  - Pass the tight subject crop(s) (`ref_01_crop.jpg`, …) as `reference_images`
+    (local paths). The prompt must keep exact facial identity, or the real
+    hardware shape, logo placement, and proportions, and must draw the headline
+    as real Chinese glyphs.
+  - **Mandatory visual fidelity audit**: Call `read_file` on the generated cover
+    beside `ref_01_crop.jpg`. Reject the file when Chinese glyphs are garbled,
+    the face or hardware drifted, or result `warnings` include `aspect_mismatch`,
+    `echoed_reference`, or `tiny_file`. If the layout is usable but likeness
+    drifted, retry that ratio **once** with `thinking_level="high"` (this takes
+    the visible UI path). If it still drifts, switch that ratio to Track B.
+- **Insurance Track B — Pixel-authentic Apple Vision cutout**:
+  - Use Track B when the deliverable needs the original face or hardware pixels,
+    and whenever Track A still drifts after the high-thinking retry.
+  - Call `gflow_generate_image(model="nano3", ...)` for **only** the cinematic
+    backdrop and the bold Chinese headline, with an empty clean illuminated zone
+    where the real subject will sit. Do not pass the subject crop as
+    `reference_images`. If `nano3` is refused, the empty-stage fallback is
+    `nano2`.
+  - Subject pixels come from `cutout_01.png` only. Keep
+    `gflow_decompose_image_layers` and `gflow_generate_svg_layers` out of this
+    step — both regenerate the subject.
+  - Composite the Apple Vision cutout onto the stage with a contact shadow:
     ```bash
     "$SKILL_DIR/scripts/.bin/product_tools" composite \
       "<ai_empty_stage.jpg>" "$WORK_DIR/refs/cutout_01.png" \
@@ -200,6 +238,13 @@ Probe `gflow_auth_status(profile="default")` first, and ALWAYS call
   - *(Typical placement presets: 16:9 Bilibili `cx=0.74 cy=0.52 maxW=0.42 maxH=0.78`;
     3:4 XiaoHongShu `cx=0.50 cy=0.56 maxW=0.68 maxH=0.52`;
     9:16 Douyin `cx=0.50 cy=0.55 maxW=0.75 maxH=0.44`.)*
+
+**2K upscale, after the audit and before copy or composite.** When the accepted
+file's long edge is under the platform master (16:9 or 9:16 below 1920 px, 3:4
+below 1440 px), call
+`gflow_upscale_image(media_id=<flow_media_id>, scale="2k", project=<flow_project_id>)`
+and use that file. Skip the upscale when the tool is absent or Flow denies it.
+Request `scale="4k"` only when the user asks (Ultra plan).
 
 #### 6.3 High-Exposure Copywriting, SEO/CTR Linter & Publishing Bundle
 Read [copywriting_playbook.md](./references/copywriting_playbook.md) and write

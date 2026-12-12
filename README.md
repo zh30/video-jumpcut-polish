@@ -132,7 +132,7 @@ Instead of forcing one rigid template onto every recording, the agent classifies
 AI thumbnail generators often distort human faces or invent fictional buttons/logos on physical products. `video-jumpcut-polish` prevents this with a two-track fidelity workflow:
 
 1. **Sharpest Frame + Apple Vision Cutout (`product_tools.swift`)**: Samples 7 frames around your chosen timestamp, selects the highest-sharpness zero-blur frame via Laplacian variance, tight-crops the subject, and generates a transparent PNG cutout using macOS 14+ `VNGenerateForegroundInstanceMaskRequest`.
-2. **Track A — Studio Relighting**: Feeds the tight reference crop into Google Flow (`nano-pro`) with strict identity/industrial-design preservation and runs a mandatory side-by-side visual audit.
+2. **Track A — Studio Relighting**: Feeds the tight reference crop into Google Flow (`nano3` on gflow-cli ≥ 0.117.0, then `nano-pro`, then `nano2`) with strict identity/industrial-design preservation and runs a mandatory side-by-side visual audit.
 3. **Track B — 100% Pixel-Authentic Composite**: Generates only the studio backdrop + typography with an empty illuminated zone, then composites the real Apple Vision cutout directly onto the stage with natural contact shadows — guaranteeing zero AI subject distortion.
 
 </details>
@@ -181,7 +181,7 @@ AI thumbnail generators often distort human faces or invent fictional buttons/lo
 - **Python 3.9+** (standard library only)
 
 > [!TIP]
-> **Optional MCP Servers (Auto-Detected):** Connect **Google Flow MCP (`gflow-cli`)** for AI studio covers (falls back automatically to local `make_covers.swift` when offline) and **ACE Music MCP (`ace-music`)** for custom royalty-free instrumental BGM.
+> **Optional MCP Servers (Auto-Detected):** Connect **Google Flow MCP (`gflow-cli` ≥ 0.117.0)** for AI studio covers (`nano3`, plus a 2K upscale when the frame is under the platform master; falls back automatically to local `make_covers.swift` when offline) and **ACE Music MCP (`ace-music`)** for custom royalty-free instrumental BGM.
 
 ---
 
