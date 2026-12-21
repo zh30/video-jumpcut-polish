@@ -64,6 +64,7 @@ the video into one of 3 genres and automatically apply its tailored defaults
 
 | Feature | How to Enable |
 | :--- | :--- |
+| **Local Apple Silicon MLX ASR & word-level alignment** | Auto-detected in `analyze.py` (`--asr auto`, default); run `python3 "$SKILL_DIR/scripts/transcribe_mlx.py" --install` once to install **`mlx-audio` + `Qwen3-ASR-1.7B-8bit` + `Qwen3-ForcedAligner-0.6B-8bit`** (with `mlx-whisper` fallback) into an isolated venv at `~/.cache/video-jumpcut-polish/asr-venv` (~14× real-time on M2 Max). Produces `transcript_words.json`, `transcript_timeline.txt`, and post-cut `edited_words.json` / `edited_transcript.txt` for effortless long podcasts and millisecond subtitles (`--asr off` to force zero-dep multimodal mode) |
 | **Custom BGM with auto-ducking** | Pass `--bgm <track> --bgm-vol -22 --bgm-delay 0.0` (if the user wants new music and `ace-music` MCP is connected, generate a custom vocal-free instrumental track first!) |
 | **Golden 3-Second Hook reordering** | Place the highlight segment first in `cutlist.json` (out-of-order segments supported natively with `-to` early stop) |
 | **Subtle global speed-up** | `--speed 1.06` (default `1.0`; keeps pitch natural) |
@@ -73,7 +74,8 @@ the video into one of 3 genres and automatically apply its tailored defaults
 ## Prerequisites
 
 - `ffmpeg` and `ffprobe` on `PATH` (if missing on macOS: `NONINTERACTIVE=1 brew install ffmpeg`).
-- Python 3 standard library only (`swiftc` compiles and caches native helpers once in `scripts/.bin/`: `voice_isolate`, `render_subs`, `make_covers`).
+- Python 3 standard library only (`swiftc` compiles and caches native helpers once in `scripts/.bin/`: `voice_isolate`, `render_subs`, `make_covers`, `product_tools`).
+- **Optional**: `uv` (`brew install uv`) + `python3 "$SKILL_DIR/scripts/transcribe_mlx.py" --install` for local Apple Silicon MLX transcription & word-level forced alignment (zero impact on core zero-dep mode if skipped).
 - Optional cover backend: `gflow-cli` ≥ 0.117.0 (`gflow --version`; upgrade an older install with `gflow update`, then restart `gflow mcp run`). Covers use `.bin/make_covers` when it is missing or signed out.
 
 ## Standard Automated Workflow
@@ -82,17 +84,22 @@ Let `$SKILL_DIR` be the directory containing this `SKILL.md`. Keep scratch files
 inside `<artifact_dir>/scratch/edit_<basename>`. Create the delivery folder
 `<input_dir>/<input_stem>_成品发布包/`.
 
-### Step 1: Analyze Video (`~2–3s`)
+### Step 1: Analyze Video (`~2–3s`, + optional local MLX ASR)
 
 ```bash
 python3 "$SKILL_DIR/scripts/analyze.py" \
   "<INPUT_VIDEO>" --work-dir "$WORK_DIR"
 ```
 
+*(If `mlx-audio` is installed in `~/.cache/video-jumpcut-polish/asr-venv`, `analyze.py` auto-detects it and also writes `$WORK_DIR/transcript_words.json` + `$WORK_DIR/transcript_timeline.txt` using silence-boundary chunking; pass `--asr-lang English` / `auto`, or `--asr off` to skip.)*
+
 ### Step 2: Listen, Privacy-Check & Plan
 
-Call `read_file` in parallel on `$WORK_DIR/audio_full.mp3` (or parts),
-`$WORK_DIR/contact_sheet.jpg`, and `$WORK_DIR/timeline.txt`.
+Call `read_file` in parallel on `$WORK_DIR/contact_sheet.jpg`,
+`$WORK_DIR/timeline.txt`, and — if local MLX ASR ran —
+**`$WORK_DIR/transcript_timeline.txt`** (otherwise `$WORK_DIR/audio_full.mp3` or
+parts). Even when a word-level transcript exists, still audition `audio_full.mp3`
+or specific `.mp3` slices for ambiguous **intentional pauses**, tone, or laughs!
 
 1. **Privacy check**: Examine `contact_sheet.jpg` for readable monitors, address
    labels, chat windows, or QR codes. If present, record normalized
@@ -132,9 +139,12 @@ splice, vocal quality, and the final word before rendering video.
 
 ### Step 5: Write `captions.json` & Render Final Video
 
-Using the exact edited timestamps printed by `--preview`, write
-`$WORK_DIR/captions.json` (wrap core numbers/selling points in `*...*` for gold
-highlight; add `"badge"` on chapter starts), then run one single hardware render:
+Using the exact edited timestamps printed by `--preview` (and
+**`$WORK_DIR/edited_words.json` / `$WORK_DIR/edited_transcript.txt`** whenever
+local MLX ASR ran — exact post-cut millisecond word bounds with zero manual
+math!), write `$WORK_DIR/captions.json` (wrap core numbers/selling points in
+`*...*` for gold highlight; add `"badge"` on chapter starts), then run one
+single hardware render:
 
 ```bash
 python3 "$SKILL_DIR/scripts/render.py" \

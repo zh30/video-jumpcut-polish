@@ -588,6 +588,71 @@ def render_video(
     print(f"  Verify visual sheet: {verify_jpg}")
 
 
+def _join_word_tokens(tokens: list[str]) -> str:
+    parts: list[str] = []
+    for tok in tokens:
+        if parts and parts[-1] and tok:
+            p_al = parts[-1][-1].isascii() and parts[-1][-1].isalnum()
+            n_al = tok[0].isascii() and tok[0].isalnum()
+            if p_al and n_al:
+                parts.append(" ")
+        parts.append(tok)
+    return "".join(parts)
+
+
+def project_words_to_edited_timeline(work_dir: str, segs: list[dict], fps: float, speed: float) -> str | None:
+    """If transcript_words.json exists, map word timestamps onto the post-cut edited timeline."""
+    src_json = os.path.join(work_dir, "transcript_words.json")
+    if not os.path.isfile(src_json):
+        return None
+    try:
+        payload = json.load(open(src_json, encoding="utf-8"))
+        words = payload.get("words", [])
+    except Exception:
+        return None
+    if not words:
+        return None
+
+    projected: list[dict] = []
+    lines: list[str] = []
+    cur_out = 0.0
+    for idx, s in enumerate(segs, 1):
+        d = (s["n_frames"] / fps) / speed
+        s0 = s["start_sec"]
+        s1 = s["end_sec"]
+        seg_words: list[dict] = []
+        for w in words:
+            ws = float(w["start"])
+            we = float(w["end"])
+            mid = (ws + we) * 0.5
+            if (s0 - 0.02) <= mid <= (s1 + 0.02):
+                ns = cur_out + max(0.0, (ws - s0) / speed)
+                ne = cur_out + min(d, max(0.0, (we - s0) / speed))
+                ne = max(ns, ne)
+                item = {
+                    "word": w["word"],
+                    "start": round(ns, 3),
+                    "end": round(ne, 3),
+                    "seg_idx": idx,
+                }
+                projected.append(item)
+                seg_words.append(item)
+        text = _join_word_tokens([x["word"] for x in seg_words])
+        lines.append(f"[{idx:02d}] {cur_out:6.2f}s -> {cur_out + d:6.2f}s: {text}")
+        if seg_words:
+            spans = " ".join(f"{x['word']}({x['start']:.2f}-{x['end']:.2f})" for x in seg_words)
+            lines.append(f"     {spans}")
+        cur_out += d
+
+    out_json = os.path.join(work_dir, "edited_words.json")
+    out_txt = os.path.join(work_dir, "edited_transcript.txt")
+    with open(out_json, "w", encoding="utf-8") as f:
+        json.dump(projected, f, ensure_ascii=False, indent=2)
+    with open(out_txt, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    return out_json
+
+
 def main():
     ap = argparse.ArgumentParser(description="Frame-locked jump-cut preview, video polish renderer, and FCPXML exporter.")
     ap.add_argument("work_dir", help="Working directory from analyze.py")
@@ -639,6 +704,10 @@ def main():
         cur += d
     saved = meta["duration"] - edited_dur
     print(f"\nOriginal: {meta['duration']:.2f}s -> Edited: {edited_dur:.2f}s (Cut {saved:.2f}s = {saved/meta['duration']*100:.1f}%, {len(segs)} segments)")
+
+    edited_words_path = project_words_to_edited_timeline(args.work_dir, segs, fps, args.speed)
+    if edited_words_path:
+        print(f"Edited words timeline: {edited_words_path}")
 
     final_audio_wav = process_audio_mix(
         args.work_dir, raw_voice_wav, edited_dur,

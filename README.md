@@ -118,8 +118,9 @@ Instead of forcing one rigid template onto every recording, the agent classifies
 | **8** | **Dual-Insurance High-CTR Covers** | `product_tools.swift` + `make_covers.swift` | Picks the sharpest zero-blur frame via Laplacian variance across 7 candidates, extracts Apple Vision cutouts, and generates `3:4`, `9:16`, and `16:9` covers (via Google Flow MCP or instant offline Swift fallback). |
 | **9** | **5-Platform Copy & SEO/CTR Linter** | `publish_kit.py` + `copywriting_playbook.md` | Writes 3 psychological title angles per platform (**YouTube, Bilibili, Xiaohongshu, Douyin, WeChat Channels**) + chapters, golden quotes & pinned comments, then lints truncation folds, cover-title duplication, SEO coverage, AI clichés, and compliance risks. |
 
-### Optional Add-Ons (On Request)
+### Optional Add-Ons (On Request / Auto-Detected)
 
+- **Local Apple Silicon MLX ASR & Word-Level Alignment (`transcribe_mlx.py`)** — **Core remains zero `pip install`!** Opt in once with `python3 skills/video-jumpcut-polish/scripts/transcribe_mlx.py --install` (creates an isolated Python 3.12 venv via `uv` at `~/.cache/video-jumpcut-polish/asr-venv` with **`mlx-audio` + `Qwen3-ASR-1.7B-8bit` + `Qwen3-ForcedAligner-0.6B-8bit`**, plus `mlx-whisper` fallback). Runs **~14× real-time** on Apple M2 Max (3m04s bilingual 4K video → 470 word timestamps in `13.0s`), splits long podcasts safely at quiet pauses (`<= 120s` chunks), and automatically projects post-cut timestamps into `edited_words.json` / `edited_transcript.txt` for effortless millisecond subtitles.
 - **Royalty-Free BGM with Auto-Ducking** (`--bgm`, pairs with **ACE Music MCP** or any local track)
 - **Golden 3-Second Hook Reordering** (native out-of-order segment support)
 - **Natural Global Speed-Up** (`--speed 1.06`, pitch-preserved)
@@ -207,7 +208,8 @@ video-jumpcut-polish/
         ├── references/
         │   └── copywriting_playbook.md      # 5-platform CTR, SEO & genre copywriting guide
         └── scripts/
-            ├── analyze.py                   # Fast probe, MP3 extract, 10 ms RMS & keyframe sheet
+            ├── analyze.py                   # Fast probe, MP3 extract, 10 ms RMS, keyframe sheet & optional ASR hook
+            ├── transcribe_mlx.py            # Optional isolated MLX ASR (Qwen3-ASR-1.7B + ForcedAligner / Whisper)
             ├── inspect_regions.py           # Micro-slicing & 50 ms ASCII waveform inspection
             ├── render.py                    # Preview audio, voice mastering, HDR→SDR, zoom, render
             ├── export_fcpxml.py             # 0-second Final Cut Pro FCPXML exporter

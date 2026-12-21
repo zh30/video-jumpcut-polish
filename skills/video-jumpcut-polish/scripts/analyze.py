@@ -239,6 +239,55 @@ def build_timeline_and_baseline(dbs: list[float], stats: dict, duration: float, 
     return thresh, "\n".join(lines), keeps
 
 
+def maybe_run_local_asr(wav16: str, work_dir: str, asr_mode: str, asr_lang: str) -> dict | None:
+    if asr_mode == "off":
+        return None
+    script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "transcribe_mlx.py")
+    if not os.path.isfile(script_path):
+        return None
+
+    engine_arg = "auto" if asr_mode == "auto" else asr_mode
+    check_res = subprocess.run(
+        [sys.executable, script_path, "--check", "--engine", engine_arg],
+        capture_output=True, text=True,
+    )
+    if check_res.returncode != 0:
+        if asr_mode == "auto":
+            print(f'  [ASR] Local MLX ASR not installed (using zero-dep multimodal mode). Optional 1-click setup: python3 "{script_path}" --install')
+            return None
+        raise RuntimeError(f"Requested ASR engine '{asr_mode}' is not installed. Run: python3 \"{script_path}\" --install")
+
+    cmd = [
+        sys.executable, script_path, wav16,
+        "--out-dir", work_dir,
+        "--work-dir", work_dir,
+        "--engine", engine_arg,
+        "--language", asr_lang,
+    ]
+    res = subprocess.run(cmd)
+    if res.returncode != 0:
+        if asr_mode == "auto":
+            print("[WARNING] Local MLX ASR failed; continuing in zero-dep multimodal mode.")
+            return None
+        raise RuntimeError(f"Local MLX ASR failed with exit code {res.returncode}")
+
+    words_json = os.path.join(work_dir, "transcript_words.json")
+    timeline_txt = os.path.join(work_dir, "transcript_timeline.txt")
+    if not os.path.isfile(words_json):
+        return None
+    data = json.load(open(words_json, encoding="utf-8"))
+    return {
+        "engine": data.get("engine"),
+        "asr_model": data.get("asr_model"),
+        "aligner_model": data.get("aligner_model"),
+        "language": data.get("language"),
+        "word_count": len(data.get("words", [])),
+        "elapsed_sec": data.get("elapsed_sec"),
+        "transcript_words": words_json,
+        "transcript_timeline": timeline_txt,
+    }
+
+
 def main():
     ap = argparse.ArgumentParser(description="Analyze video audio/visuals for fast jump-cut editing.")
     ap.add_argument("input_video", help="Path to source video file")
@@ -247,6 +296,8 @@ def main():
     ap.add_argument("--min-pause", type=float, default=0.30, help="Minimum pause duration in seconds (default: 0.30)")
     ap.add_argument("--keep-pad", type=float, default=0.09, help="Padding kept on each side of trimmed pause (default: 0.09)")
     ap.add_argument("--chunk-sec", type=int, default=240, help="Split MP3 chunks if video longer than this (default: 240s)")
+    ap.add_argument("--asr", choices=["auto", "qwen3", "whisper", "off"], default="auto", help="Optional local MLX ASR mode (default: auto -> use if installed, else zero-dep multimodal)")
+    ap.add_argument("--asr-lang", default="Chinese", help="Language hint for local MLX ASR (default: Chinese; use English or auto)")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -289,6 +340,14 @@ def main():
     print(f"  MP3(s): {', '.join(mp3_files)}")
     print(f"  Contact sheet (~{sheet_step:.1f}s/tile): {sheet_path}")
     print(f"  Timeline: {os.path.join(args.work_dir, 'timeline.txt')}")
+
+    asr_info = maybe_run_local_asr(wav16, args.work_dir, args.asr, args.asr_lang)
+    if asr_info:
+        meta["asr"] = asr_info
+        with open(os.path.join(args.work_dir, "meta.json"), "w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False, indent=2)
+        print(f"  Transcript (words, {asr_info['word_count']} tokens, {asr_info['elapsed_sec']}s): {asr_info['transcript_words']}")
+        print(f"  Transcript timeline: {asr_info['transcript_timeline']}")
 
 
 if __name__ == "__main__":
