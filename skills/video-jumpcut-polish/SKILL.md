@@ -50,7 +50,7 @@ the video into one of 3 genres and automatically apply its tailored defaults
 
 | Feature | Implementation / Default | Notes |
 | :--- | :--- | :--- |
-| **1. Fast 2s media analysis** | `analyze.py` (`-skip_frame nokey`) | Probes specs/HDR/VFR, extracts 48k WAV + compact MP3(s), 10ms pause timeline, keyframe overview sheet |
+| **1. Fast 2s media analysis + 3-tier ASR** | `analyze.py` (`--asr auto`, default ON) | Probes specs/HDR/VFR, extracts 48k WAV + MP3(s), 10ms pause timeline, keyframe overview sheet, and runs **best-quality-first ASR cascade**: **Tier 1** local MLX `Qwen3-ASR-1.7B-8bit` + `Qwen3-ForcedAligner-0.6B-8bit` (default primary, ~14× real-time word-level timestamps & post-cut `edited_words.json` projection) → **Tier 2** `mlx-whisper` (`large-v3-turbo`) → **Tier 3** zero-dep multimodal audio listening (`audio_full.mp3`) if neither local model is installed (`--asr off` to skip) |
 | **2. Semantic jump-cuts + intentional pause preservation** | `inspect_regions.py` + `cutlist.json` | Multimodal audio + visual classification: cuts mid-clause stumbles, restarts, fillers (`嗯/啊/呃/哎`, sentence-initial `然后/就是/那个`), and dead air while **preserving intentional rhetorical/emotional pauses** (`0.45–0.70s` after punchlines, rhetorical questions, twists, or visual reveals) with 12ms cosine micro-fades |
 | **3. Apple Neural Engine denoise + 2-pass broadcast voice** | `render.py` default ON (`--isolate 80 --lufs -15`) | Stage-1 macOS `AUSoundIsolation` (0ms latency-compensated, FCP-grade ML denoise & dereverb; use `75–85` for unboxing, `90–100` for noisy rooms) + Stage-2 6-band broadcast EQ + optical compressor + 2-pass linear `-15 LUFS / -1.5 dBTP` loudnorm (`--no-voice-enhance` to disable) |
 | **4. Visual privacy scan & local Gaussian blur** | Inspect `contact_sheet.jpg` → `--blur-region "x,y,w,h"` | Automatically check for readable computer monitors, courier address labels, phone popups, or QR codes; if spotted, apply normalized `--blur-region` (e.g. `"0,0,1.0,0.22"`) cleanly in the same render pass |
@@ -64,7 +64,6 @@ the video into one of 3 genres and automatically apply its tailored defaults
 
 | Feature | How to Enable |
 | :--- | :--- |
-| **Local Apple Silicon MLX ASR & word-level alignment** | Auto-detected in `analyze.py` (`--asr auto`, default); run `python3 "$SKILL_DIR/scripts/transcribe_mlx.py" --install` once to install **`mlx-audio` + `Qwen3-ASR-1.7B-8bit` + `Qwen3-ForcedAligner-0.6B-8bit`** (with `mlx-whisper` fallback) into an isolated venv at `~/.cache/video-jumpcut-polish/asr-venv` (~14× real-time on M2 Max). Produces `transcript_words.json`, `transcript_timeline.txt`, and post-cut `edited_words.json` / `edited_transcript.txt` for effortless long podcasts and millisecond subtitles (`--asr off` to force zero-dep multimodal mode) |
 | **Custom BGM with auto-ducking** | Pass `--bgm <track> --bgm-vol -22 --bgm-delay 0.0` (if the user wants new music and `ace-music` MCP is connected, generate a custom vocal-free instrumental track first!) |
 | **Golden 3-Second Hook reordering** | Place the highlight segment first in `cutlist.json` (out-of-order segments supported natively with `-to` early stop) |
 | **Subtle global speed-up** | `--speed 1.06` (default `1.0`; keeps pitch natural) |
@@ -84,14 +83,14 @@ Let `$SKILL_DIR` be the directory containing this `SKILL.md`. Keep scratch files
 inside `<artifact_dir>/scratch/edit_<basename>`. Create the delivery folder
 `<input_dir>/<input_stem>_成品发布包/`.
 
-### Step 1: Analyze Video (`~2–3s`, + optional local MLX ASR)
+### Step 1: Analyze Video & Best-Quality ASR (`~2–3s` probe + Tier 1 MLX ASR)
 
 ```bash
 python3 "$SKILL_DIR/scripts/analyze.py" \
   "<INPUT_VIDEO>" --work-dir "$WORK_DIR"
 ```
 
-*(If `mlx-audio` is installed in `~/.cache/video-jumpcut-polish/asr-venv`, `analyze.py` auto-detects it and also writes `$WORK_DIR/transcript_words.json` + `$WORK_DIR/transcript_timeline.txt` using silence-boundary chunking; pass `--asr-lang English` / `auto`, or `--asr off` to skip.)*
+*(`analyze.py` defaults to `--asr auto`, running a **best-quality-first cascade**: **Tier 1** `Qwen3-ASR-1.7B-8bit` + `Qwen3-ForcedAligner-0.6B-8bit` → **Tier 2** `mlx-whisper` → **Tier 3** zero-dep multimodal audio listening. If an Apple Silicon Mac falls back to Tier 3, suggest running `python3 "$SKILL_DIR/scripts/transcribe_mlx.py" --install` once to unlock Tier 1. Pass `--asr-lang English` / `auto`, or `--asr off` to skip.)*
 
 ### Step 2: Listen, Privacy-Check & Plan
 

@@ -518,6 +518,7 @@ def main() -> int:
     backend = find_asr_backend(args.engine)
     if args.check:
         if backend:
+            backend["tier"] = "tier1:qwen3" if backend.get("mlx_audio") else "tier2:whisper"
             print(json.dumps(backend))
             return 0
         print(json.dumps({"available": False}))
@@ -526,32 +527,50 @@ def main() -> int:
     if not args.audio_path:
         ap.error("audio_path is required unless --check or --install is used.")
 
+    def _run_with_backend(b_info: dict, engine_name: str) -> int:
+        cmd = [
+            b_info["python"], os.path.abspath(__file__), args.audio_path,
+            "--_worker",
+            "--engine", engine_name,
+            "--language", args.language,
+            "--asr-model", args.asr_model,
+            "--aligner-model", args.aligner_model,
+            "--whisper-model", args.whisper_model,
+            "--max-chunk-sec", str(args.max_chunk_sec),
+        ]
+        if args.out_dir:
+            cmd += ["--out-dir", args.out_dir]
+        if args.work_dir:
+            cmd += ["--work-dir", args.work_dir]
+        if args.no_align:
+            cmd.append("--no-align")
+        return subprocess.run(cmd).returncode
+
+    if args.engine == "auto":
+        # Best-quality-first cascade: Tier 1 (Qwen3-ASR + ForcedAligner) -> Tier 2 (mlx-whisper)
+        qwen_backend = find_asr_backend("qwen3")
+        if qwen_backend:
+            rc = _run_with_backend(qwen_backend, "qwen3")
+            if rc == 0:
+                return 0
+            print(f"[ASR Fallback] Tier 1 (Qwen3-ASR) exited {rc}; trying Tier 2 (mlx-whisper)...", file=sys.stderr)
+        whisper_backend = find_asr_backend("whisper")
+        if whisper_backend:
+            if not qwen_backend:
+                print("[ASR Fallback] Tier 1 (Qwen3-ASR) not installed; falling back to Tier 2 (mlx-whisper)...", file=sys.stderr)
+            return _run_with_backend(whisper_backend, "whisper")
+        if qwen_backend:
+            return rc
+        print(f"No local MLX ASR backend found for engine='{args.engine}'.", file=sys.stderr)
+        print(f'Run one-time setup: python3 "{os.path.abspath(__file__)}" --install', file=sys.stderr)
+        return 2
+
     if not backend:
         print(f"No local MLX ASR backend found for engine='{args.engine}'.", file=sys.stderr)
         print(f'Run one-time setup: python3 "{os.path.abspath(__file__)}" --install', file=sys.stderr)
         return 2
 
-    target_engine = args.engine
-    if target_engine == "auto":
-        target_engine = "qwen3" if backend.get("mlx_audio") else "whisper"
-
-    cmd = [
-        backend["python"], os.path.abspath(__file__), args.audio_path,
-        "--_worker",
-        "--engine", target_engine,
-        "--language", args.language,
-        "--asr-model", args.asr_model,
-        "--aligner-model", args.aligner_model,
-        "--whisper-model", args.whisper_model,
-        "--max-chunk-sec", str(args.max_chunk_sec),
-    ]
-    if args.out_dir:
-        cmd += ["--out-dir", args.out_dir]
-    if args.work_dir:
-        cmd += ["--work-dir", args.work_dir]
-    if args.no_align:
-        cmd.append("--no-align")
-    return subprocess.run(cmd).returncode
+    return _run_with_backend(backend, args.engine)
 
 
 if __name__ == "__main__":

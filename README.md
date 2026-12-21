@@ -73,6 +73,9 @@ add subtitles, blur any private info on my desk, and build the full publishing k
 
 > [!NOTE]
 > On first run, the scripts automatically compile the four Swift helpers into `scripts/.bin/` (`swiftc -O`, ~2 seconds one-time). Your original camera file is **never modified** — everything is exported into a clean `<video_name>_成品发布包/` delivery folder beside it.
+>
+> **Unlock Tier 1 Best-Quality Local ASR (recommended once on Apple Silicon):**
+> `python3 skills/video-jumpcut-polish/scripts/transcribe_mlx.py --install` (isolated `uv` Python 3.12 venv; zero impact on system Python). If skipped, the skill automatically falls back to Tier 2 (`mlx-whisper`) or Tier 3 (zero-dep multimodal audio listening).
 
 ---
 
@@ -108,7 +111,7 @@ Instead of forcing one rigid template onto every recording, the agent classifies
 
 | # | Capability | Engine / Script | What It Does |
 | :-: | :--- | :--- | :--- |
-| **1** | **Fast 2s Media Analysis** | `analyze.py` | Keyframe-only overview contact sheet (`-skip_frame nokey`), HDR/VFR probe, compact MP3 audition track, and 10 ms RMS pause timeline. |
+| **1** | **Fast 2s Media Analysis & 3-Tier ASR** | `analyze.py` + `transcribe_mlx.py` | Keyframe-only overview sheet (`-skip_frame nokey`), HDR/VFR probe, 10 ms RMS pause timeline, and **best-quality-first ASR cascade**: **Tier 1** `Qwen3-ASR-1.7B-8bit` + `Qwen3-ForcedAligner-0.6B-8bit` (~14× real-time on M2 Max, silence-boundary chunking, post-cut `edited_words.json` projection) → **Tier 2** `mlx-whisper` (`large-v3-turbo`) → **Tier 3** zero-dep multimodal audio listening. |
 | **2** | **Semantic Jump-Cuts & Pause Protection** | `inspect_regions.py` + `render.py` | Multimodal audio + visual judgment (not blind volume-threshold slicing): cuts mid-clause stumbles, fillers, and dead air while **preserving intentional rhetorical/emotional pauses (`0.45–0.70s`)** and visual reveals with `0.0 ms` A/V sync. |
 | **3** | **Apple Neural Engine Voice Mastering** | `voice_isolate.swift` + `render.py` | Native macOS `AUSoundIsolation` (same ML denoise/dereverb engine as Final Cut Pro, latency-compensated) + 6-band broadcast EQ + optical compressor + 2-pass linear `-15 / -16 LUFS` loudnorm. |
 | **4** | **Visual Privacy Protection** | `render.py` (`--blur-region`) | Scans frames for readable monitors, shipping labels, chat windows, or QR codes and applies local Gaussian blur in the same render pass. |
@@ -118,9 +121,8 @@ Instead of forcing one rigid template onto every recording, the agent classifies
 | **8** | **Dual-Insurance High-CTR Covers** | `product_tools.swift` + `make_covers.swift` | Picks the sharpest zero-blur frame via Laplacian variance across 7 candidates, extracts Apple Vision cutouts, and generates `3:4`, `9:16`, and `16:9` covers (via Google Flow MCP or instant offline Swift fallback). |
 | **9** | **5-Platform Copy & SEO/CTR Linter** | `publish_kit.py` + `copywriting_playbook.md` | Writes 3 psychological title angles per platform (**YouTube, Bilibili, Xiaohongshu, Douyin, WeChat Channels**) + chapters, golden quotes & pinned comments, then lints truncation folds, cover-title duplication, SEO coverage, AI clichés, and compliance risks. |
 
-### Optional Add-Ons (On Request / Auto-Detected)
+### Optional Add-Ons (On Request)
 
-- **Local Apple Silicon MLX ASR & Word-Level Alignment (`transcribe_mlx.py`)** — **Core remains zero `pip install`!** Opt in once with `python3 skills/video-jumpcut-polish/scripts/transcribe_mlx.py --install` (creates an isolated Python 3.12 venv via `uv` at `~/.cache/video-jumpcut-polish/asr-venv` with **`mlx-audio` + `Qwen3-ASR-1.7B-8bit` + `Qwen3-ForcedAligner-0.6B-8bit`**, plus `mlx-whisper` fallback). Runs **~14× real-time** on Apple M2 Max (3m04s bilingual 4K video → 470 word timestamps in `13.0s`), splits long podcasts safely at quiet pauses (`<= 120s` chunks), and automatically projects post-cut timestamps into `edited_words.json` / `edited_transcript.txt` for effortless millisecond subtitles.
 - **Royalty-Free BGM with Auto-Ducking** (`--bgm`, pairs with **ACE Music MCP** or any local track)
 - **Golden 3-Second Hook Reordering** (native out-of-order segment support)
 - **Natural Global Speed-Up** (`--speed 1.06`, pitch-preserved)
